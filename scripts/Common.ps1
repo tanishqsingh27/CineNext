@@ -21,7 +21,8 @@ function Use-ProjectJava {
 }
 
 function Import-ProjectEnvironment {
-    $envPath = Join-Path $ProjectRoot '.env'
+    param([string]$EnvironmentFile)
+    $envPath = if ($EnvironmentFile) { (Resolve-Path -LiteralPath $EnvironmentFile -ErrorAction Stop).Path } else { Join-Path $ProjectRoot '.env' }
     if (Test-Path -LiteralPath $envPath) {
         foreach ($line in Get-Content -LiteralPath $envPath) {
             if ($line -match '^\s*(#|$)') { continue }

@@ -1,8 +1,17 @@
 # Executed verification
 
-Latest verification: 14 November 2026, Asia/Kolkata. Windows 11; Java 21.0.13; Maven 3.9.11; Node 22.19.0; MongoDB 8.0 on a dedicated native single-node replica set at port 27018.
+Latest targeted verification: 22 November 2026, Asia/Kolkata. Latest complete application suite: 14 November 2026. Windows 11; Java 21.0.13; Maven 3.9.11; Node 22.19.0; MongoDB 8.0 on a dedicated native single-node replica set at port 27018.
 
-## Automated checks
+## Deployment preparation — 22 November
+
+- **Production-profile integration: 4 tests passed.** The real Spring application and an isolated MongoDB database verified provider port selection, public health without database details, an empty initial catalogue, allowed/denied CORS preflights, and disabled Swagger/OpenAPI endpoints. The temporary database was removed afterward.
+- **Backend build: 5 unit tests passed; `mvn -B verify` packaged the executable JAR.** The nineteen earlier application integration tests were not rerun during this targeted deployment check; their complete-suite results below are dated 14 November.
+- **Frontend: all 21 tests and the production build passed.** The build was checked with a placeholder HTTPS API origin. A live Vercel deployment must rebuild with the actual backend origin; the local test bundle is not a live deployment.
+- **Explicit-file administrator setup passed against an isolated database.** Missing/incomplete files failed before prompting; the valid file created exactly one BCrypt-hashed administrator in its selected database. Development user documents stayed byte-for-byte unchanged, imported environment values were restored, bootstrap credentials were cleared, and temporary test data was removed.
+- Vercel JSON, PowerShell syntax, ignored production-secret filename, and Git whitespace checks passed. No Dockerfile or Docker dependency was added.
+- Hosting account sign-in, Atlas credentials/network configuration, and public end-to-end verification remain necessary. No cloud deployment or live booking is claimed by these local checks.
+
+## Complete application checks — 14 November
 
 - **Backend: 24 tests passed, 0 failures, 0 errors, 0 skipped.** Five JUnit 5/Mockito service tests and nineteen integration tests. `mvn clean verify -Pmongo-integration` completed with `BUILD SUCCESS` and packaged the Spring application. The packaged JAR contains no catalogue seed classes.
 - Integration coverage includes actual MongoDB filtering/indexes, complete inventory, repeatable test fixtures, real HTTP/OpenAPI, validation/CORS, password hashing, denied role escalation, invalid login/JWT, object ownership, atomic multi-seat rollback, expired-hold rejection/reclaim, duplicate payment handling, declined-payment release, cancellation/refund idempotency, invalidation of cancelled tickets, and admin movie/cinema/showtime publication with overlap rejection. New tests cover empty production startup even with an obsolete seed=true setting, repeated publication migration, archived direct-link/booking denial, historical ticket preservation, and reusing archived schedule slots while respecting confirmed historical bookings.

@@ -2,7 +2,7 @@ import axios from 'axios';
 import type { Filters, Movie, Page, SeatMap, Showtime, Theatre } from './types';
 import { useSession, type Session } from './session';
 
-export const api = axios.create({ baseURL: `${import.meta.env.VITE_API_BASE_URL || ''}/api/v1`, timeout: 12000 });
+export const api = axios.create({ baseURL: `${(import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '')}/api/v1`, timeout: 12000 });
 api.interceptors.request.use((config) => {
   const token=useSession.getState().token;
   if(token) config.headers.Authorization=`Bearer ${token}`;

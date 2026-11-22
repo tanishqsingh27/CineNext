@@ -29,7 +29,9 @@ Advanced recommendations, collaborative rooms, exchanges, waitlists, refresh-tok
 
 ## Windows 11 setup — native services
 
-Open PowerShell at this project root. Required: Node.js 22.12+ or a newer supported LTS, Maven 3.9+, Java 21, MongoDB Community 8.0 and mongosh on PATH.
+For free cloud hosting without a Dockerfile, follow the [Vercel + Northflank + Atlas deployment guide](docs/deployment.md). The repository includes a production backend profile, Vercel route configuration, and an explicit environment-file option for hosted administrator setup.
+
+Open PowerShell at this project root. Required: Node.js 22.x (22.12 or later), Maven 3.9+, Java 21, MongoDB Community 8.0 and mongosh on PATH.
 
 ```powershell
 node --version
