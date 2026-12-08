@@ -31,8 +31,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST,"/api/v1/auth/register","/api/v1/auth/login").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/v1/bookings/**","/api/v1/holds/**","/api/v1/auth/me").authenticated()
-                        .requestMatchers(HttpMethod.POST,"/api/v1/showtimes/*/holds").authenticated()
+                        .requestMatchers("/api/v1/waitlist","/api/v1/waitlist/**","/api/v1/bookings/**","/api/v1/holds/**","/api/v1/auth/me").authenticated()
+                        .requestMatchers(HttpMethod.POST,"/api/v1/showtimes/*/holds","/api/v1/showtimes/*/waitlist").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/movies", "/api/v1/movies/*", "/api/v1/theatres",
                                 "/api/v1/showtimes", "/api/v1/showtimes/*/seats", "/api/v1/catalogue/filters",
                                 "/actuator/health", "/actuator/info", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()

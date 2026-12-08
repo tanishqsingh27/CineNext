@@ -254,4 +254,37 @@ class CatalogueMongoTest {
         assertEquals(96,catalogue.seatMap(Document.parse(created.body()).getString("id")).rows().stream().mapToInt(row->row.seats().size()).sum());
         assertEquals(200,json("/api/v1/admin/overview","GET",null,token).statusCode());
     }
+    @Test void waitlistPromotesInOrderAndCannotDuplicateOrStealEntries() throws Exception {
+        var template=mongo.findOne(Query.query(Criteria.where("startsAt").gt(java.util.Date.from(java.time.Instant.now().plusSeconds(86400)))),Document.class,"showtimes");
+        String showId="queue-test-"+UUID.randomUUID();
+        template.put("screenId",showId+"-screen");template.put("_id",showId);mongo.insert(template,"showtimes");
+        var source=mongo.findOne(Query.query(Criteria.where("status").is("AVAILABLE")),Document.class,"show_seats");
+        String seatId=showId+"-seat";source.put("_id",seatId);source.put("showtimeId",showId);mongo.insert(source,"show_seats");
+        try {
+            assertThrows(BusinessException.class,()->reservations.joinQueue("q1",showId));
+            var hold=reservations.hold("owner",showId,List.of(seatId),"queue-hold-123");
+            assertThrows(BusinessException.class,()->reservations.joinQueue("q1",showId));
+            var original=reservations.pay("owner",hold.id(),"SUCCESS","queue-pay-123").booking();
+            var first=reservations.joinQueue("q1",showId);
+            assertEquals(first.id(),reservations.joinQueue("q1",showId).id());
+            var second=reservations.joinQueue("q2",showId);
+            assertEquals(2,second.position());
+            assertThrows(BusinessException.class,()->reservations.leaveQueue("stranger",first.id()));
+            var workers=Executors.newFixedThreadPool(2);
+            try { var a=workers.submit(()->reservations.cancel("owner",original.id())); var b=workers.submit(()->reservations.cancel("owner",original.id())); a.get(15,TimeUnit.SECONDS); b.get(15,TimeUnit.SECONDS); } finally {workers.shutdownNow();}
+            var promoted=reservations.queueHistory("q1").get(0);
+            assertEquals("CONFIRMED",promoted.status());
+            assertEquals("WAITING",reservations.queueHistory("q2").get(0).status());
+            assertEquals(1,reservations.history("q1").size());
+            reservations.cancel("owner",original.id());
+            assertEquals(1,reservations.history("q1").size());
+            reservations.cancel("q1",promoted.bookingId());
+            assertEquals("CONFIRMED",reservations.queueHistory("q2").get(0).status());
+            assertEquals("q2",mongo.findById(seatId,Document.class,"show_seats").getString("userId"));
+            assertThrows(BusinessException.class,()->reservations.leaveQueue("q2",second.id()));
+        } finally {
+            mongo.remove(Query.query(Criteria.where("_id").is(showId)),"showtimes");
+            mongo.remove(Query.query(Criteria.where("_id").is(seatId)),"show_seats");
+        }
+    }
 }

@@ -26,8 +26,9 @@ public class BookingDatabase implements ApplicationRunner {
         return new TransactionTemplate(new MongoTransactionManager(factory,TransactionOptions.builder().readConcern(ReadConcern.SNAPSHOT).writeConcern(WriteConcern.MAJORITY).build()));
     }
     @Override public void run(ApplicationArguments args) {
-        for (String name:new String[]{"users","seat_holds","bookings","payments","audit_logs","movies","theatres","screens","seats","showtimes","show_seats","catalogue_migrations"})
+        for (String name:new String[]{"waitlist","users","seat_holds","bookings","payments","audit_logs","movies","theatres","screens","seats","showtimes","show_seats","catalogue_migrations"})
             if(!mongo.collectionExists(name)) mongo.createCollection(name);
+        mongo.indexOps("waitlist").ensureIndex(new Index().on("showtimeId",Sort.Direction.ASC).on("status",Sort.Direction.ASC).on("sequence",Sort.Direction.ASC));
         // Archived demo slots must not reserve times in the administrator's programme.
         // Confirmed historical bookings still participate in the transactional overlap check.
         if(mongo.indexOps("showtimes").getIndexInfo().stream().anyMatch(index -> "screen_start_unique".equals(index.getName())))
