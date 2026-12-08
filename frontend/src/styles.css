@@ -351,3 +351,4 @@ input[type=radio],input[type=checkbox] { accent-color:var(--accent); width:16px;
  body { background:white; color:black; }.site-header,.site-footer,.mobile-navigation,.booking-actions,.ticket-cancel,.bookings-page>.eyebrow,.bookings-page>.page-intro,.bookings-page>.text-link { display:none!important; }
  .page-shell { width:100%; }.ticket-card { break-inside:avoid; color:black; background:white; border-color:#555; }.ticket-qr { background:white; }.ticket-main p,.ticket-facts span,.ticket-facts small { color:#333; }.ticket-status { color:#224a13; }
 }
+.group-planner{margin:1rem 0;padding:1rem;border:1px solid var(--border,#465337);border-radius:14px}.group-planner p{margin:.6rem 0}.planner-fields{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.planner-fields label{display:grid;gap:6px;flex:1;min-width:130px}.group-planner input,.group-planner select{background:#151c12;color:#eef4e8;padding:10px;border:1px solid #526044;border-radius:8px;max-width:100%}
