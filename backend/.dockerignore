@@ -1,0 +1,7 @@
+# Send only the Maven inputs to the build; local secrets and output stay out.
+*
+!pom.xml
+!src/
+!src/**
+!Dockerfile
+!.dockerignore

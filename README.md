@@ -27,9 +27,11 @@ For older installations, a repeatable startup migration preserves catalogue reco
 
 Advanced recommendations, collaborative rooms, exchanges, waitlists, refresh-token rotation, manager-specific permissions, durable notifications, Redis, Kafka, production monitoring and large-scale performance testing remain later milestones. This is a working booking MVP, not a claim of a completed production platform.
 
-## Windows 11 setup — native services
+## Deploy the portfolio demo
 
-For free cloud hosting without a Dockerfile, follow the [Vercel + Northflank + Atlas deployment guide](docs/deployment.md). The repository includes a production backend profile, Vercel route configuration, and an explicit environment-file option for hosted administrator setup.
+Follow the [Vercel + Render + Atlas deployment guide](docs/deployment.md), or [start the Render backend Blueprint](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2Ftanishqsingh27%2FCineNext). Render builds the included Java 21 Dockerfile remotely; local Docker installation is unnecessary. Use Render Free, Vercel Hobby and Atlas Free. The backend sleeps when idle, so its first request can take about a minute. Hosting accounts and private database settings are required.
+
+## Windows 11 setup — native services
 
 Open PowerShell at this project root. Required: Node.js 22.x (22.12 or later), Maven 3.9+, Java 21, MongoDB Community 8.0 and mongosh on PATH.
 
@@ -159,7 +161,7 @@ React Router handles routes; Axios adds the in-memory bearer token; TanStack Que
 - [Dependency choices and official references](docs/dependencies.md)
 - [Executed verification](docs/verification.md)
 
-For deployment, serve `frontend/dist` behind HTTPS, route `/api` to the Java service, use an authenticated MongoDB replica set and proper secret management, restrict management/documentation endpoints, and complete the production hardening milestones. Publishing static frontend files alone does not deploy the Java/MongoDB system. No cloud deployment is claimed.
+For deployment, follow the [hosting guide](docs/deployment.md) to connect the Vercel frontend to the Render API and authenticated Atlas replica set. Publishing static frontend files alone does not deploy the Java/MongoDB system. A live deployment is established only after both services, database access and a complete booking are verified; production hardening remains a later milestone.
 
 ## Accurate portfolio statement
 

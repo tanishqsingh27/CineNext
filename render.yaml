@@ -1,0 +1,26 @@
+# Render builds Docker remotely; Docker Desktop is not required locally.
+services:
+  - type: web
+    name: cinenext-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: PORT
+        value: "8080"
+      - key: SERVER_ADDRESS
+        value: 0.0.0.0
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://cine-next.vercel.app
+      - key: API_DOCS_ENABLED
+        value: "false"

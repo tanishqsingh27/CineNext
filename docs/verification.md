@@ -1,6 +1,13 @@
 # Executed verification
 
-Latest targeted verification: 22 November 2026, Asia/Kolkata. Latest complete application suite: 14 November 2026. Windows 11; Java 21.0.13; Maven 3.9.11; Node 22.19.0; MongoDB 8.0 on a dedicated native single-node replica set at port 27018.
+Latest targeted verification: 27 November 2026, Asia/Kolkata. Latest complete application suite: 14 November 2026. Windows 11; Java 21.0.13; Maven 3.9.11; Node 22.19.0; MongoDB 8.0 on a dedicated native single-node replica set at port 27018.
+
+## Render Docker setup — 27 November
+
+- Docker deployment was authorized on this date. Added a Java 21 multi-stage backend image, a build-context allowlist, and a Render Free Blueprint. Runtime secrets are supplied by the provider and are not image inputs.
+- **Backend: `mvn clean verify` passed all 5 unit tests and packaged the executable JAR.** The Docker image itself still requires a Render build; no working Docker engine is installed locally.
+- **Vercel production build succeeded** from commit `251d843` and the dashboard assigned `https://cine-next.vercel.app`. This frontend deployment is awaiting its hosted API connection and is not a complete working deployment.
+- Render and Vercel account access were verified. Atlas sign-in and backend database configuration remain pending; no cloud booking or end-to-end success is claimed.
 
 ## Deployment preparation — 22 November
 

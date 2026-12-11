@@ -1,101 +1,83 @@
-# Deploy CineNext without a Dockerfile
+# Deploy CineNext: Vercel, Render and Atlas
 
-Use **Vercel Hobby** for React, **Northflank Sandbox** for Spring Boot, and the existing **MongoDB Atlas Free** cluster for the database. This is a portfolio/demo deployment with simulated payments. The repository needs no Dockerfile, Compose file, or local Docker installation. The host manages its buildpack infrastructure.
+Use **Vercel Hobby** for React, **Render Free** for the Java 21 backend, and **MongoDB Atlas Free** for the database. Render builds the included Dockerfile; you do not need Docker installed on your computer. This setup is for a personal portfolio/demo with simulated payments.
 
-Checked 22 November 2026: [Northflank Sandbox](https://northflank.com/pricing) lists free services, and [Northflank buildpacks](https://northflank.com/docs/v1/application/build/build-with-buildpacks) support Java/Maven. Select only free plan/resources and do not upgrade if onboarding offers paid capacity. Render's [native runtimes](https://render.com/docs/native-runtimes) do not include Java; its documented Java route uses Docker, so it is not selected for this project.
+[Deploy the backend to Render](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2Ftanishqsingh27%2FCineNext)
 
-Repository: https://github.com/tanishqsingh27/CineNext — branch `main`. The Git repository root already contains `frontend/` and `backend/`; do not enter the Windows workspace's `outputs/cinenext` prefix in cloud settings.
+Checked 27 November 2026: Render documents free Docker hosting without a card, with 750 instance hours shared by the workspace each month. Free services sleep after 15 idle minutes and usually need about a minute to wake. Select **Free** compute and keep the workspace on its free plan. [Render free Docker hosting](https://render.com/hosting/docker), [free service limits](https://render.com/docs/free)
 
-## 1. Prepare Atlas and the application secrets
+Repository: [tanishqsingh27/CineNext](https://github.com/tanishqsingh27/CineNext), branch `main`. Its root contains `frontend/`, `backend/` and `render.yaml`. Do not add the Windows workspace's `outputs/cinenext` prefix to hosting settings.
 
-- Use an Atlas Free replica-set cluster. Create a dedicated database user with `readWrite` access to `cinenext_prod`; startup creates collections and indexes in that database.
-- Use the Atlas driver connection string with `/cinenext_prod` before the query string. Percent-encode special characters in the database password. Keep TLS enabled; remove local `replicaSet=cinenext-rs` or localhost parameters if copying older configuration.
-- Configure Atlas Network Access for the backend's outbound addresses and your temporary local bootstrap IP. Do not assume the public API hostname is its outbound IP. Northflank's default egress uses shared addresses that may change; [dedicated egress IPs](https://northflank.com/docs/v1/application/network/configure-egress-ips) are a separate feature and must not be provisioned if they incur a charge. If stable allowlisting is unavailable on the free plan, review the network-access choice explicitly before continuing. An allow-from-anywhere Atlas rule exposes the database authentication endpoint to all IPs and must not be applied silently, especially to a cluster containing unrelated data. TLS and database credentials are still required. The local admin command needs your local IP temporarily permitted as well.
-- Generate a new application JWT secret with at least 32 random bytes, base64 encoded. Store it as a backend runtime secret and keep it stable across restarts. Example generation in a private PowerShell terminal:
+## 1. Prepare the Atlas database
 
-```powershell
-$bytes = New-Object byte[] 48
-$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
-try { $rng.GetBytes($bytes); [Convert]::ToBase64String($bytes) } finally { $rng.Dispose() }
-```
+1. Use an Atlas Free replica-set cluster. Create a dedicated database user with `readWrite` access to `cinenext_prod`; the app creates its collections and indexes on startup.
+2. Copy the Atlas driver URI privately, set its database to `/cinenext_prod` before the query string, and percent-encode special characters in the password. Keep TLS enabled. Do not include the local `replicaSet=cinenext-rs` setting.
+3. Save that URI only as the backend's `MONGODB_URI` secret. Never put database credentials or `JWT_SECRET` in frontend variables, Git, screenshots or chat.
 
-The MongoDB URI, database password and JWT secret must never be frontend variables, committed files, screenshots, or chat messages. `VITE_*` variables are public browser-build values.
+A fresh cloud database starts with an empty catalogue. Local accounts, movies, cinemas, bookings and payments are not uploaded automatically.
 
-A fresh cloud database is intentionally empty. Local accounts, movies, cinemas, bookings and payments are not uploaded automatically. Create the hosted administrator and publish the intended catalogue after the services are connected.
+## 2. Deploy the backend with the included Blueprint
 
-## 2. Configure the Northflank backend
+Open the deployment link above, sign in to Render and connect the CineNext repository. Review the Blueprint from branch `main`, enter the requested `MONGODB_URI` privately and deploy. The repository's `render.yaml` configures the service; the [Deploy to Render workflow](https://render.com/docs/deploy-to-render) reads that file.
 
-Create a **combined build and deploy service** from the CineNext GitHub repository on the free Sandbox plan:
+The intended configuration is:
 
-- Branch: `main`.
-- Build context: `/backend`.
-- Build type: **Buildpack**, not Dockerfile.
-- Advanced buildpack stack: `paketobuildpacks/builder-jammy-base:latest`.
-- Build arguments: `BP_JVM_VERSION=21` and `BP_MAVEN_BUILD_ARGUMENTS=-B --no-transfer-progress clean verify` (also recorded in `deployment/northflank-build.env`). The ordinary Maven build runs unit tests; Mongo integration tests are opt-in and do not connect to the production database during builds.
-- Let the Java buildpack detect the executable Spring Boot application and launch it; leave command/entrypoint overrides empty.
-- Use one instance of free Sandbox compute. Expose HTTP container port **8080** publicly through the host's HTTPS endpoint.
-- HTTP health check: **`/actuator/health`** on port 8080. The API root `/` is intentionally not a health endpoint. Allow time for JVM startup and the first Atlas connection.
+- Runtime: **Docker**, with context `./backend` and Dockerfile `./backend/Dockerfile`.
+- Instance type: **Free**, one instance with 512 MB RAM.
+- Java: **21**, built with Maven. Unit tests run during the build; database integration tests are opt-in and do not connect to Atlas during builds.
+- Production profile: `SPRING_PROFILES_ACTIVE=prod`.
+- HTTP listener: `PORT=8080`, `SERVER_ADDRESS=0.0.0.0`.
+- Health check: `/actuator/health`.
+- `JWT_SECRET`: generated by Render; retain the same value across restarts.
+- `MONGODB_URI`: your private Atlas URI, supplied during setup.
+- `CORS_ALLOWED_ORIGINS`: `https://cine-next.vercel.app`, or the exact production origin Vercel assigns if different. Do not include a trailing slash.
+- `API_DOCS_ENABLED=false`.
 
-Set these **runtime** variables privately (see `deployment/backend.env.example`):
+The Docker image contains the executable application, not database credentials. Render supplies runtime secrets. No separate start command is required.
 
-```text
-SPRING_PROFILES_ACTIVE=prod
-PORT=8080
-SERVER_ADDRESS=0.0.0.0
-MONGODB_URI=<your Atlas URI with cinenext_prod database>
-JWT_SECRET=<your newly generated base64 secret>
-CORS_ALLOWED_ORIGINS=https://<your stable Vercel production domain>
-API_DOCS_ENABLED=false
-```
+After the service exists, open **Connect → Outbound** in Render and copy its outbound CIDR ranges into Atlas **Network Access**. These shared regional ranges are available without purchasing dedicated IPs. Do not use the public API hostname as an outbound IP or open Atlas to all IPs. Allow your current local IP temporarily as well for administrator setup. [Render outbound IP instructions](https://render.com/docs/outbound-ip-addresses)
 
-The prod profile requires the database URI and CORS origins, binds externally, and respects `PORT` before `SERVER_PORT`. The JWT service rejects missing/invalid secrets. Swagger/OpenAPI are disabled by default in this profile. Multiple explicitly allowed frontend origins may be comma-separated, without trailing slashes.
+Wait for the backend to report healthy after Atlas access is configured. If the first deployment failed while Atlas access was pending, redeploy it. Record the actual backend HTTPS origin from the dashboard. Check:
 
-If Vercel has not assigned its production domain yet, deploy the frontend first to obtain that domain, then update this variable and restart the backend. A frontend created before the backend URL is known will need a rebuild after the next step. Do not enable wildcard CORS to avoid this setup step.
+- `https://<backend>.onrender.com/actuator/health` returns `{"status":"UP"}`.
+- `https://<backend>.onrender.com/api/v1/movies` returns JSON; empty `items` is expected before admin publication.
 
-Record the resulting backend HTTPS origin. Verify `/actuator/health` returns `{"status":"UP"}` and `/api/v1/movies` returns valid JSON. An empty `items` array is expected before admin publication.
+The production profile requires explicit MongoDB/CORS configuration, honors the provider's `PORT`, and disables Swagger/OpenAPI by default. The API root `/` is not its health endpoint.
 
-Buildpack configuration reference: [Paketo Java](https://paketo.io/docs/howto/java/). Actual cloud build, network access and runtime memory must be verified on the selected Sandbox instance; local checks alone do not establish that the hosted service is healthy.
+## 3. Connect the Vercel frontend
 
-## 3. Configure the Vercel frontend
+Use the existing **cine-next** project on Vercel Hobby, or import the same repository if it does not exist. Configure:
 
-Import the same repository on **Hobby** (personal/non-commercial use):
+- Root Directory: `frontend`; Framework: **Vite**; Node: **22.x**.
+- Install: `npm ci`; Build: `npm run build`; Output: `dist`.
+- Production environment variable: `VITE_API_BASE_URL=https://<actual-backend>.onrender.com`.
 
-- Root Directory: **`frontend`**.
-- Framework: **Vite**.
-- Node version: **22.x**, matching the repository's engine and `.nvmrc`.
-- Install command: `npm ci`.
-- Build command: `npm run build`.
-- Output directory: `dist`.
-- Production environment variable: **`VITE_API_BASE_URL=https://<your backend host>`**.
+Use only the backend origin, without `/api/v1`. Redeploy the frontend after setting this variable because Vite embeds it at build time. `VITE_*` values are public and must never contain secrets.
 
-The variable is the backend origin, with no `/api/v1` suffix. Vite embeds it at build time, so redeploy the frontend when changing it. Do not use localhost in a hosted frontend.
+Confirm the frontend production origin matches the backend's `CORS_ALLOWED_ORIGINS`. Preview deployment domains are different origins and are not automatically allowed. `frontend/vercel.json` supplies the SPA rewrite for direct links such as `/admin` and `/login`. [Vercel Vite guidance](https://vercel.com/docs/frameworks/frontend/vite)
 
-`frontend/vercel.json` provides the SPA rewrite needed to refresh direct links such as `/admin`, `/movies/example` and `/bookings/example`. Static assets remain served from the build. See [Vercel's Vite SPA guidance](https://vercel.com/docs/frameworks/frontend/vite).
+## 4. Create the hosted administrator
 
-After Vercel provides the stable production domain, enter that exact origin in the backend's `CORS_ALLOWED_ORIGINS` and restart the backend. Use the production domain for the final check; preview domains are different origins and are not automatically authorized.
-
-## 4. Create the hosted administrator from your computer
-
-The web service must NOT run with `cinenext.bootstrap-admin=true`: the bootstrap command intentionally exits after creating one administrator.
-
-Privately copy `deployment/backend.env.example` to **`.env.production`** in the project root and replace its placeholders with the actual backend runtime values. That filename is ignored by Git. With your local IP allowed in Atlas, run from the project root:
+From the project root, privately copy `deployment/backend.env.example` to **`.env.production`** and replace its placeholders with the actual backend runtime values, including the generated Render `JWT_SECRET`. The filename is ignored by Git. With your local IP temporarily allowed in Atlas, run:
 
 ```powershell
 ./scripts/Create-Admin.ps1 -EnvironmentFile ./.env.production
 # If needed, also pass -JavaHome 'C:\path\to\jdk-21'.
 ```
 
-The explicit file must contain its own `MONGODB_URI` and `JWT_SECRET`. This mode does not import or overwrite the local development `.env`. The temporary bootstrap listener binds to loopback on a random port, asks for a new admin email/password, creates the account in the selected database, and exits. Existing accounts are never promoted or overwritten by this command. Imported environment values are restored afterward.
+The command requires its selected file to contain `MONGODB_URI` and `JWT_SECRET`. It prompts for a new administrator email and hidden password, creates the admin in that database, then exits. It neither overwrites the local development `.env` nor promotes an existing user. Its temporary listener binds to loopback on a random port, and imported environment values are restored afterward.
 
-Use the supplied credentials at the hosted `/login?admin=1` page. Save a movie, add a cinema, then publish a future showtime. Customers can book only administrator-published shows. Remove the temporary local IP access rule when the bootstrap is finished if it is no longer needed.
+Do not enable `cinenext.bootstrap-admin=true` on the persistent Render service: bootstrap mode intentionally exits after creating the account.
 
-## 5. Verify the actual deployment
+Sign in at the hosted `/login?admin=1` page using the credentials you supplied. Save a movie, add a cinema and publish a future showtime. Only administrator-published catalogue content is shown to customers. Remove the temporary local IP rule when it is no longer needed.
 
-1. Confirm both provider dashboards show healthy successful deployments and HTTPS URLs.
-2. Open the frontend production URL and refresh a direct `/login` or `/admin` URL. Confirm assets load and catalogue requests reach the backend.
-3. Confirm allowed-origin requests succeed, unrelated origins fail CORS, and anonymous admin writes are denied.
-4. Create the admin as above, publish a future show, register a disposable test customer, select two seats, complete simulated payment, retrieve the ticket, and cancel it.
-5. Restart the backend and confirm data remains in Atlas and no demo catalogue is created.
-6. Confirm `/v3/api-docs` and `/swagger-ui.html` stay unavailable with production defaults.
+## 5. Verify the connected application
 
-Status at preparation: production-profile integration tests and local builds are available; **no public deployment or cloud transaction test is claimed until provider sign-in and the live steps succeed**. No local user/payment data should be copied to Atlas as part of a routine deploy.
+1. Confirm the Render service is healthy and the Vercel production deployment is ready.
+2. Refresh the frontend `/login` and `/admin` routes; check that catalogue requests reach the Render API.
+3. Confirm configured-origin requests pass CORS, unrelated origins fail, and anonymous admin writes are denied.
+4. Publish a future show, register a test customer, select two seats, complete simulated payment, retrieve the ticket and cancel it.
+5. Restart the backend and verify that Atlas data remains and no demo catalogue appears.
+6. Confirm `/v3/api-docs` and `/swagger-ui.html` are unavailable with production defaults.
+
+Repository configuration and local build checks do not prove a live deployment. Public URLs, cloud connectivity and the booking flow must be verified after account access and secret configuration are complete. The app is not deployed by publishing the frontend alone.
